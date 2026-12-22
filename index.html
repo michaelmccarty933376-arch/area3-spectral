@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>VEIL BREACH // Converting HUD</title>
+<style>
+:root{--bg:#000000;--cyan:#8fffe5;--cyan-mid:#47e0c2;--cyan-deep:#155c54;--cyan-dim:rgba(143,255,229,0.22);--cyan-glow:rgba(120,255,226,0.42);--cyan-soft:rgba(120,255,226,0.085);--red:#ff5168;--red-deep:#8f1428;--red-glow:rgba(255,62,88,0.48);--ink:#effffa;--muted:rgba(173,238,222,0.68)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{margin:0;padding:0;width:100%;height:100%;background:var(--bg);color:var(--cyan);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Inter",system-ui,sans-serif;overflow:hidden;display:flex;align-items:center;justify-content:center}
+#hud-shell{position:relative;width:min(100vw,100vh);height:min(100vw,100vh);max-width:100vw;max-height:100vh;background:radial-gradient(circle at 50% 42%,rgba(71,224,194,0.14) 0%,rgba(21,92,84,0.07) 36%,rgba(0,0,0,0) 70%),#000000;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(14px,3vmin,26px);border-radius:clamp(24px,6vmin,48px);border:1px solid rgba(143,255,229,0.18);box-shadow:inset 0 0 60px rgba(71,224,194,0.1),0 0 40px rgba(71,224,194,0.06);overflow:hidden;transition:border-color 0.7s ease,box-shadow 0.7s ease,background 0.9s ease}
+@media (max-aspect-ratio:4/5){#hud-shell{width:100vw;height:100vh;border-radius:0}}
+#hud-shell::after{content:"";position:absolute;inset:-12%;background:radial-gradient(circle at 50% 50%,rgba(143,255,229,0.08) 0%,transparent 58%);pointer-events:none;z-index:1;animation:veilBreath 7s ease-in-out infinite}
+#hud-shell.tier-60{background:radial-gradient(circle at 50% 42%,rgba(255,81,104,0.09) 0%,rgba(71,224,194,0.06) 40%,rgba(0,0,0,0) 72%),#000;border-color:rgba(255,81,104,0.28);box-shadow:inset 0 0 68px rgba(255,81,104,0.14)}
+#hud-shell.tier-40{background:radial-gradient(circle at 50% 45%,rgba(255,56,82,0.16) 0%,rgba(143,20,40,0.08) 44%,rgba(0,0,0,0) 74%),#000;border-color:rgba(255,81,104,0.45);box-shadow:inset 0 0 88px rgba(255,56,82,0.24);animation:hudDrift 4.8s ease-in-out infinite}
+#hud-shell.tier-20{background:radial-gradient(circle at 50% 45%,rgba(255,42,70,0.24) 0%,rgba(143,20,40,0.12) 48%,rgba(0,0,0,0) 76%),#000;border-color:rgba(255,72,96,0.62);box-shadow:inset 0 0 110px rgba(255,42,70,0.34);animation:hudDrift 2.6s ease-in-out infinite}
+#hud-shell.tier-0{background:radial-gradient(circle at 50% 50%,rgba(255,36,56,0.34) 0%,rgba(110,12,24,0.2) 52%,rgba(0,0,0,0) 80%),#000;border-color:rgba(255,62,82,0.85);box-shadow:inset 0 0 130px rgba(255,36,56,0.46);animation:hudDrift 1.4s ease-in-out infinite,pulseRed 2.4s ease-in-out infinite}
+#hud-shell.calm-boost{animation:none !important;border-color:rgba(143,255,229,0.46) !important;box-shadow:inset 0 0 80px rgba(143,255,229,0.2) !important}
+#hud-shell.crowned::before{content:"✧";position:absolute;top:8px;left:50%;transform:translateX(-50%);font-size:clamp(14px,2.8vmin,20px);color:var(--cyan);text-shadow:0 0 14px var(--cyan);pointer-events:none;z-index:25}
+@keyframes veilBreath{0%,100%{transform:scale(0.96);opacity:0.65}50%{transform:scale(1.06);opacity:1}}
+@keyframes hudDrift{0%,100%{transform:translate(0,0)}35%{transform:translate(-1.2px,0.8px)}70%{transform:translate(1.2px,-0.8px)}}
+@keyframes pulseRed{0%,100%{box-shadow:inset 0 0 95px rgba(255,36,56,0.34)}50%{box-shadow:inset 0 0 150px rgba(255,36,56,0.6)}}
+@keyframes spinSlow{from{transform:translate(-50%,-50%) rotate(0deg)}to{transform:translate(-50%,-50%) rotate(360deg)}}
+@keyframes sigilPulse{0%,100%{opacity:0.38;transform:scale(0.95)}50%{opacity:0.88;transform:scale(1.05)}}
+@keyframes flashBanner{0%{opacity:0;transform:translate(-50%,-10px) scale(0.94)}16%{opacity:1;transform:translate(-50%,0) scale(1)}82%{opacity:1;transform:translate(-50%,0) scale(1)}100%{opacity:0;transform:translate(-50%,-6px) scale(0.96)}}
+.corner{display:none}
+#scanlines{position:absolute;inset:3%;border-radius:50%;border:1px solid rgba(143,255,229,0.06);box-shadow:inset 0 0 40px rgba(143,255,229,0.04);background:transparent;pointer-events:none;z-index:2}
+#sigil-layer{position:absolute;inset:0;pointer-events:none;z-index:3;overflow:hidden}
+.eldritch-sigil{position:absolute;color:var(--red);filter:drop-shadow(0 0 14px rgba(255,48,72,0.85));opacity:0;transition:opacity 0.9s ease}
+.eldritch-sigil.visible{opacity:0.82;animation:sigilPulse 4.2s ease-in-out infinite}
+.eldritch-sigil svg{width:100%;height:100%;display:block}
+.sigil-1{width:22vmin;height:22vmin;top:8%;right:-2%;animation-delay:0s}
+.sigil-2{width:24vmin;height:24vmin;bottom:11%;left:-3%;animation-delay:1.1s}
+.sigil-3{width:18vmin;height:18vmin;top:16%;left:2%;animation-delay:1.9s}
+.sigil-4{width:19vmin;height:19vmin;bottom:16%;right:2%;animation-delay:0.6s}
+.sigil-5{width:72vmin;height:72vmin;top:50%;left:50%;transform:translate(-50%,-50%);opacity:0}
+.sigil-5.visible{opacity:0.34;animation:spinSlow 38s linear infinite}
+#top-bar{position:relative;z-index:10;display:flex;flex-direction:column;gap:clamp(5px,1vmin,9px)}
+.top-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sanity-block{display:flex;align-items:center;gap:clamp(8px,1.8vmin,14px);flex:1;min-width:0}
+.sanity-num{font-family:Georgia,"Palatino Linotype","Book Antiqua",serif;font-size:clamp(24px,5.6vmin,42px);font-weight:400;letter-spacing:0.03em;line-height:1;color:var(--ink);text-shadow:0 0 18px var(--cyan-glow),0 0 4px var(--cyan);min-width:2.9ch}
+.sanity-num.danger{color:#ffdce0;text-shadow:0 0 20px var(--red-glow),0 0 6px var(--red)}
+.sanity-segs{display:grid;grid-template-columns:repeat(5,1fr);gap:clamp(4px,1vmin,7px);flex:1;max-width:40vmin}
+.seg{height:clamp(7px,1.5vmin,11px);border-radius:999px;border:1px solid rgba(143,255,229,0.28);background:rgba(143,255,229,0.06);position:relative;overflow:hidden;box-shadow:inset 0 0 6px rgba(0,0,0,0.4)}
+.seg-fill{height:100%;width:100%;border-radius:999px;background:linear-gradient(90deg,#3fd9bd,#baffef);box-shadow:0 0 12px var(--cyan-glow);transition:width 0.45s cubic-bezier(0.22,1,0.36,1),background 0.45s ease}
+.seg.low{border-color:rgba(255,81,104,0.42)}
+.seg.low .seg-fill{background:linear-gradient(90deg,#d91c36,#ff8596);box-shadow:0 0 12px var(--red-glow)}
+.status-pills{display:flex;align-items:center;gap:6px}
+.pill{font-family:inherit;font-size:clamp(9.5px,1.85vmin,12.5px);font-weight:500;padding:clamp(4px,0.8vmin,7px) clamp(8px,1.6vmin,12px);border-radius:999px;border:1px solid rgba(143,255,229,0.24);background:rgba(8,28,26,0.42);backdrop-filter:blur(8px);color:var(--cyan);cursor:pointer;letter-spacing:0.1em;text-transform:uppercase;white-space:nowrap;transition:all 0.25s ease}
+.pill:hover,.pill.active{background:rgba(143,255,229,0.16);border-color:rgba(143,255,229,0.65);box-shadow:0 0 14px rgba(143,255,229,0.28)}
+.pill.ward-on{border-color:#baffef;color:#03211d;background:linear-gradient(135deg,#74ffe0,#c8fff3);box-shadow:0 0 18px rgba(143,255,229,0.55)}
+.pill.muted{border-color:rgba(143,255,229,0.12);color:var(--muted)}
+.meta-row{display:flex;align-items:center;justify-content:space-between;font-size:clamp(9.5px,1.85vmin,12.5px);color:var(--muted);letter-spacing:0.14em;text-transform:uppercase;gap:8px}
+.xp-wrap{display:flex;align-items:center;gap:7px;flex:1;justify-content:flex-end}
+.xp-bar{width:clamp(58px,17vmin,120px);height:4px;border-radius:999px;background:rgba(143,255,229,0.12);overflow:hidden}
+.xp-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#3fd9bd,#baffef);box-shadow:0 0 8px var(--cyan-glow);transition:width 0.45s ease}
+#tier-label{font-family:Georgia,"Palatino Linotype","Book Antiqua",serif;font-style:italic;font-size:clamp(11px,2.2vmin,15px);letter-spacing:0.1em;color:var(--cyan);text-transform:none;text-shadow:0 0 10px var(--cyan-glow)}
+#tier-label.danger{color:#ff9eaa;text-shadow:0 0 12px var(--red-glow)}
+#line-bar{position:relative;z-index:10;display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin-top:clamp(4px,0.9vmin,7px)}
+.line-pill{position:relative;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:clamp(10px,2vmin,13px);font-weight:600;letter-spacing:0.08em;padding:clamp(4px,0.85vmin,7px) 2px;border-radius:999px;background:rgba(8,28,26,0.42);border:1px solid rgba(143,255,229,0.16);color:var(--muted);cursor:pointer;text-align:center;transition:all 0.2s ease;white-space:nowrap}
+.line-pill:hover{border-color:rgba(143,255,229,0.45);color:var(--ink)}
+.line-pill.selected{color:var(--ink);border-color:rgba(143,255,229,0.72);background:rgba(71,224,194,0.18);box-shadow:0 0 14px rgba(143,255,229,0.26)}
+.line-pill.warded{box-shadow:inset 0 0 10px rgba(143,255,229,0.4),0 0 10px rgba(143,255,229,0.28);border-color:#9effea}
+.line-pill.breached{border-color:rgba(255,81,104,0.72);color:#ffd6dc;background:rgba(255,42,70,0.16);box-shadow:0 0 14px rgba(255,62,88,0.3)}
+.line-pill .line-dot{display:inline-block;width:5px;height:5px;border-radius:50%;margin-left:3px;vertical-align:middle;background:transparent}
+.line-pill.breached .line-dot{background:#ff5168;box-shadow:0 0 8px #ff2438}
+.line-pill.warded:not(.breached) .line-dot{background:#8fffe5;box-shadow:0 0 8px #8fffe5}
+#hud-shell.stealth #line-bar{opacity:0.22;transition:opacity 0.35s ease}
+#hud-shell.stealth #line-bar:hover{opacity:1}
+.line-breakdown{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#stage{position:relative;z-index:10;flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;margin:clamp(6px,1.2vmin,12px) 0;overflow:hidden}
+.view{display:none;width:100%;height:100%;flex-direction:column;justify-content:space-between;min-height:0}
+.view.active{display:flex}
+.radar-area{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+#radar-canvas{width:100%;height:100%;max-width:60vmin;max-height:48vmin;display:block}
+.radar-overlay-text{position:absolute;text-align:center;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:4px}
+.active-entity-title{font-family:Georgia,"Palatino Linotype","Book Antiqua",serif;font-size:clamp(15px,3.4vmin,25px);font-weight:400;letter-spacing:0.14em;color:var(--ink);text-shadow:0 0 20px var(--cyan-glow),0 0 6px var(--cyan)}
+.active-entity-title.breach{color:#ffd6dc;text-shadow:0 0 22px var(--red-glow),0 0 8px var(--red)}
+.active-entity-sub{font-size:clamp(9.5px,1.85vmin,12.5px);color:var(--muted);letter-spacing:0.14em}
+.action-grid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(8px,1.6vmin,13px)}
+.hud-btn{position:relative;background:linear-gradient(155deg,rgba(16,56,50,0.36),rgba(4,16,15,0.52));backdrop-filter:blur(10px);border:1px solid rgba(143,255,229,0.22);border-radius:18px;color:var(--ink);padding:clamp(9px,2vmin,16px) clamp(11px,2.2vmin,16px);display:flex;flex-direction:column;align-items:flex-start;gap:4px;cursor:pointer;font-family:inherit;text-align:left;overflow:hidden;box-shadow:inset 0 1px 0 rgba(186,255,239,0.12),0 6px 18px rgba(0,0,0,0.35);transition:transform 0.18s ease,background 0.25s ease,border-color 0.25s ease,box-shadow 0.25s ease}
+.hud-btn:active{transform:scale(0.975)}
+.hud-btn.selected,.hud-btn:hover{border-color:rgba(143,255,229,0.65);background:linear-gradient(155deg,rgba(71,224,194,0.18),rgba(10,34,30,0.62));box-shadow:0 0 22px rgba(120,255,226,0.22),inset 0 1px 0 rgba(210,255,245,0.24)}
+.hud-btn.warn{border-color:rgba(255,92,114,0.28);background:linear-gradient(155deg,rgba(58,16,24,0.34),rgba(10,6,8,0.56))}
+.hud-btn.warn.selected,.hud-btn.warn:hover{border-color:rgba(255,92,114,0.72);background:linear-gradient(155deg,rgba(255,62,88,0.18),rgba(32,8,14,0.62));box-shadow:0 0 22px rgba(255,62,88,0.24)}
+.hud-btn .btn-top{width:100%;display:flex;align-items:center;justify-content:space-between;font-family:Georgia,"Palatino Linotype","Book Antiqua",serif;font-size:clamp(12.5px,2.55vmin,18px);font-weight:400;letter-spacing:0.06em}
+.hud-btn .btn-sub{font-size:clamp(9px,1.75vmin,12px);color:var(--muted);letter-spacing:0.07em}
+.drain-tag{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#ff8c9b;font-weight:600;font-size:clamp(11px,2.2vmin,15px);text-shadow:0 0 10px rgba(255,62,88,0.4)}
+.gain-tag{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#9effea;font-weight:600;font-size:clamp(11px,2.2vmin,15px);text-shadow:0 0 10px rgba(143,255,229,0.45)}
+.banish-stage{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,2.2vmin,18px)}
+.seal-wrap{position:relative;width:clamp(170px,46vmin,330px);height:clamp(170px,46vmin,330px);display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:none;border-radius:50%;background:radial-gradient(circle,rgba(143,255,229,0.08) 0%,transparent 66%)}
+.seal-svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.seal-ring-bg{fill:none;stroke:rgba(143,255,229,0.14);stroke-width:3}
+.seal-ring-prog{fill:none;stroke:#baffef;stroke-width:5.5;stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%;filter:drop-shadow(0 0 16px rgba(143,255,229,0.9));transition:stroke 0.2s}
+.seal-center{position:relative;z-index:2;text-align:center;padding:0 18px;pointer-events:none}
+.seal-icon{width:clamp(54px,14.5vmin,92px);height:clamp(54px,14.5vmin,92px);margin:0 auto 6px;color:var(--cyan);filter:drop-shadow(0 0 14px var(--cyan-glow))}
+.seal-icon.hostile{color:#ff6b7e;filter:drop-shadow(0 0 18px var(--red-glow));animation:sigilPulse 2.2s ease-in-out infinite}
+.seal-label{font-family:Georgia,"Palatino Linotype","Book Antiqua",serif;font-size:clamp(14px,3vmin,22px);font-weight:400;letter-spacing:0.1em;color:var(--ink)}
+.seal-hint{font-size:clamp(9.5px,1.85vmin,12.5px);color:var(--muted);letter-spacing:0.1em;margin-top:4px}
+.queue-strip{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:100%}
+.queue-chip{font-size:clamp(9.5px,1.8vmin,12px);padding:4px 12px;border-radius:999px;border:1px solid rgba(255,81,104,0.48);color:#ffb8c2;background:rgba(255,42,70,0.12);backdrop-filter:blur(6px);letter-spacing:0.08em}
+.banish-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;width:100%}
+.rec-header{text-align:center;font-family:Georgia,"Palatino Linotype","Book Antiqua",serif;font-style:italic;font-size:clamp(12px,2.3vmin,16px);color:var(--muted);letter-spacing:0.08em;margin-bottom:6px}
+.cooldown-bar{position:absolute;bottom:0;left:0;height:2.5px;background:linear-gradient(90deg,#47e0c2,#c8fff3);width:0%;transition:width 0.25s linear}
+.hud-btn.on-cd{opacity:0.5;cursor:not-allowed}
+.grimoire-layout{display:flex;flex-direction:column;height:100%;gap:clamp(7px,1.4vmin,11px);min-height:0}
+.grim-tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.grim-tabs::-webkit-scrollbar{display:none}
+.grim-tab{flex:1 0 auto;font-family:Georgia,"Palatino Linotype","Book Antiqua",serif;font-size:clamp(10.5px,2vmin,13.5px);padding:clamp(5px,1vmin,8px) clamp(10px,1.8vmin,14px);border-radius:999px;background:rgba(12,34,30,0.45);border:1px solid rgba(143,255,229,0.16);color:var(--muted);cursor:pointer;letter-spacing:0.08em;transition:all 0.2s ease}
+.grim-tab.active{border-color:rgba(143,255,229,0.65);color:var(--ink);background:rgba(71,224,194,0.18);box-shadow:0 0 14px rgba(143,255,229,0.24)}
+.grim-tab.locked{border-style:dashed;opacity:0.55}
+.grim-card{flex:1;min-height:0;border-radius:22px;border:1px solid rgba(143,255,229,0.24);background:linear-gradient(165deg,rgba(16,48,44,0.36),rgba(4,14,13,0.62));backdrop-filter:blur(12px);padding:clamp(12px,2.4vmin,18px);display:flex;flex-direction:column;gap:clamp(8px,1.6vmin,12px);overflow-y:auto;box-shadow:inset 0 0 40px rgba(71,224,194,0.06)}
+.grim-top{display:flex;align-items:center;gap:clamp(10px,2.5vmin,16px)}
+.grim-sigil{width:clamp(58px,15vmin,96px);height:clamp(58px,15vmin,96px);flex-shrink:0;border-radius:50%;border:1px solid rgba(143,255,229,0.24);padding:10px;background:radial-gradient(circle,rgba(143,255,229,0.1),rgba(0,0,0,0.4));color:var(--cyan);filter:drop-shadow(0 0 10px var(--cyan-glow))}
+.grim-sigil.active-threat{color:#ff6b7e;border-color:rgba(255,81,104,0.65);background:radial-gradient(circle,rgba(255,62,88,0.16),rgba(0,0,0,0.4));filter:drop-shadow(0 0 14px var(--red-glow))}
+.grim-title{font-family:Georgia,"Palatino Linotype","Book Antiqua",serif;font-size:clamp(16px,3.6vmin,25px);font-weight:400;letter-spacing:0.06em;color:var(--ink)}
+.grim-class{font-size:clamp(10px,1.9vmin,13px);color:var(--muted);letter-spacing:0.1em;margin-top:3px}
+.grim-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat-box{border-radius:16px;border:1px solid rgba(143,255,229,0.16);background:rgba(6,22,20,0.42);padding:clamp(6px,1.2vmin,10px);text-align:center}
+.stat-val{font-family:Georgia,"Palatino Linotype","Book Antiqua",serif;font-size:clamp(16px,3.3vmin,24px);font-weight:400;color:var(--ink);text-shadow:0 0 12px var(--cyan-glow)}
+.stat-lbl{font-size:clamp(8.5px,1.65vmin,11px);color:var(--muted);letter-spacing:0.12em;text-transform:uppercase}
+.grim-lore{font-family:Georgia,"Palatino Linotype","Book Antiqua",serif;font-size:clamp(11.5px,2.15vmin,14.5px);line-height:1.5;color:var(--ink);border-left:1.5px solid rgba(143,255,229,0.38);padding-left:12px}
+.grim-lore.locked{color:var(--muted);border-left-color:rgba(143,255,229,0.14);font-style:italic}
+.grim-meta{font-size:clamp(9.5px,1.8vmin,12px);color:var(--muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;letter-spacing:0.06em}
+.shift-scroll{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:clamp(8px,1.5vmin,12px)}
+.summary-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.ledger-box{border-radius:16px;border:1px solid rgba(143,255,229,0.16);background:rgba(6,22,20,0.38);padding:10px 12px;max-height:22vmin;overflow-y:auto;font-size:clamp(10px,1.85vmin,12.5px);line-height:1.55}
+.ledger-row{display:flex;justify-content:space-between;border-bottom:1px solid rgba(143,255,229,0.08);padding:3px 0;gap:8px}
+.ledger-row:last-child{border-bottom:none}
+#nav-ring{position:relative;z-index:10;display:grid;grid-template-columns:repeat(5,1fr);gap:5px;padding:5px;border-radius:999px;background:rgba(8,28,26,0.45);border:1px solid rgba(143,255,229,0.18);backdrop-filter:blur(10px)}
+.nav-btn{font-family:inherit;font-size:clamp(9.5px,1.85vmin,12.5px);font-weight:500;letter-spacing:0.1em;padding:clamp(6px,1.2vmin,9px) 2px;border-radius:999px;background:transparent;border:1px solid transparent;color:var(--muted);cursor:pointer;text-transform:uppercase;transition:all 0.25s ease}
+.nav-btn.active{color:#03211d;font-weight:600;background:linear-gradient(135deg,#74ffe0,#c8fff3);box-shadow:0 0 18px rgba(143,255,229,0.42)}
+.nav-btn .badge{color:#ff8c9b;font-weight:700}
+.nav-btn.active .badge{color:#8f1428}
+#gesture-hint{position:relative;z-index:10;text-align:center;font-size:clamp(8.5px,1.6vmin,10.5px);color:rgba(173,238,222,0.56);letter-spacing:0.1em;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hud-shell.stealth #top-bar .meta-row,#hud-shell.stealth #nav-ring,#hud-shell.stealth #gesture-hint,#hud-shell.stealth .action-grid,#hud-shell.stealth #scanlines{opacity:0.14;transition:opacity 0.35s ease}
+#hud-shell.stealth #nav-ring:hover,#hud-shell.stealth #top-bar:hover .meta-row{opacity:1}
+#toast{position:absolute;top:15%;left:50%;transform:translate(-50%,0);z-index:40;padding:9px 18px;border-radius:999px;border:1px solid rgba(143,255,229,0.55);background:rgba(6,22,20,0.88);backdrop-filter:blur(12px);color:var(--ink);font-family:Georgia,"Palatino Linotype","Book Antiqua",serif;font-size:clamp(12px,2.5vmin,16px);letter-spacing:0.08em;text-align:center;box-shadow:0 0 28px rgba(143,255,229,0.35);pointer-events:none;opacity:0;white-space:nowrap}
+#toast.show{animation:flashBanner 2.2s ease forwards}
+#toast.danger{border-color:rgba(255,81,104,0.68);background:rgba(28,6,10,0.9);color:#ffd6dc;box-shadow:0 0 28px rgba(255,62,88,0.42)}
+#modal-backdrop{display:none;position:absolute;inset:0;background:rgba(0,0,0,0.82);backdrop-filter:blur(6px);z-index:50;align-items:center;justify-content:center;padding:18px}
+#modal-backdrop.open{display:flex}
+.modal-box{width:100%;max-width:340px;border-radius:24px;border:1px solid rgba(143,255,229,0.38);background:linear-gradient(160deg,rgba(16,48,44,0.9),rgba(4,14,13,0.96));padding:22px;text-align:center;box-shadow:0 0 40px rgba(143,255,229,0.2)}
+.modal-title{font-family:Georgia,"Palatino Linotype","Book Antiqua",serif;font-size:clamp(16px,3.2vmin,22px);color:var(--ink);margin-bottom:10px;letter-spacing:0.08em}
+.modal-text{font-size:clamp(11.5px,2.2vmin,14px);color:var(--muted);margin-bottom:18px;line-height:1.5}
+.modal-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  </style>
+  </head>
+<body>
+<div id="hud-shell" aria-label="Veil Breach Single-Eye HUD">
+  <div class="corner tl"></div>
+  <div class="corner tr"></div>
+  <div class="corner bl"></div>
+  <div class="corner br"></div>
+  <div id="scanlines"></div>
+
+  <!-- Crimson Eldritch Sigil Overlay (Scales with 20% Sanity drops) -->
+  <div id="sigil-layer" aria-hidden="true">
+    <div class="eldritch-sigil sigil-1" id="sigil-1"></div>
+    <div class="eldritch-sigil sigil-2" id="sigil-2"></div>
+    <div class="eldritch-sigil sigil-3" id="sigil-3"></div>
+    <div class="eldritch-sigil sigil-4" id="sigil-4"></div>
+    <div class="eldritch-sigil sigil-5" id="sigil-5"></div>
+  </div>
+
+  <!-- TOP HUD -->
+  <header id="top-bar">
+    <div class="top-row">
+      <div class="sanity-block">
+        <div class="sanity-num" id="sanity-num">100%</div>
+        <div class="sanity-segs" id="sanity-segs" aria-label="Sanity Segments">
+          <div class="seg"><div class="seg-fill" id="seg-0"></div></div>
+          <div class="seg"><div class="seg-fill" id="seg-1"></div></div>
+          <div class="seg"><div class="seg-fill" id="seg-2"></div></div>
+          <div class="seg"><div class="seg-fill" id="seg-3"></div></div>
+          <div class="seg"><div class="seg-fill" id="seg-4"></div></div>
+        </div>
+      </div>
+      <div class="status-pills">
+        <button class="pill" id="ward-pill" title="Double-Pinch / W: Ward the Line">WARD OFF</button>
+        <button class="pill" id="audio-pill" title="Flick / M: Toggle Whispers">AUDIO</button>
+        <button class="pill" id="stealth-pill" title="S: Minimal HUD">HUD</button>
+      </div>
+    </div>
+    <div class="meta-row">
+      <span id="tier-label">VEIL INTACT</span>
+      <div class="xp-wrap">
+        <span id="rank-label">LV.01 MILL INITIATE</span>
+        <div class="xp-bar"><div class="xp-fill" id="xp-fill" style="width:0%"></div></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 6 CONVERTING LINES -->
+  <div id="line-bar" aria-label="Converting Lines Selector"></div>
+
+  <!-- MAIN STAGE -->
+  <main id="stage">
+    <!-- VIEW 1: RADAR / LOG ANOMALIES -->
+    <section class="view active" id="view-radar">
+      <div class="radar-area">
+        <canvas id="radar-canvas"></canvas>
+        <div class="radar-overlay-text">
+          <div class="active-entity-title" id="radar-title">LINE QUIET</div>
+          <div class="active-entity-sub" id="radar-sub">EMF NOMINAL // 0 ACTIVE</div>
+        </div>
+      </div>
+      <div class="action-grid" id="log-grid"></div>
+    </section>
+
+    <!-- VIEW 2: BANISH / WARD -->
+    <section class="view" id="view-banish">
+      <div class="banish-stage">
+        <div class="queue-strip" id="active-queue"></div>
+        <div class="seal-wrap" id="banish-seal" role="button" tabindex="0" aria-label="Hold to Banish Entity">
+          <svg class="seal-svg" viewBox="0 0 200 200">
+            <circle class="seal-ring-bg" cx="100" cy="100" r="88"></circle>
+            <circle class="seal-ring-prog" id="seal-prog" cx="100" cy="100" r="88" stroke-dasharray="552.92" stroke-dashoffset="552.92"></circle>
+            <circle cx="100" cy="100" r="76" fill="none" stroke="rgba(95,255,210,0.22)" stroke-width="1" stroke-dasharray="4 6"></circle>
+          </svg>
+          <div class="seal-center">
+            <div class="seal-icon" id="seal-icon"></div>
+            <div class="seal-label" id="seal-label">NO ENTITY</div>
+            <div class="seal-hint" id="seal-hint">LOG ANOMALY TO ENGAGE</div>
+          </div>
+        </div>
+        <div class="banish-actions">
+          <button class="hud-btn" id="btn-ward-quick">
+            <div class="btn-top"><span>WARD LINE</span><span class="gain-tag">+20%</span></div>
+            <div class="btn-sub" id="ward-quick-sub">DBL-PINCH [W] // BLOCKS 50%</div>
+          </button>
+          <button class="hud-btn" id="btn-cycle-target">
+            <div class="btn-top"><span>NEXT ENTITY</span><span id="target-idx">0/0</span></div>
+            <div class="btn-sub">SWIPE UP/DN [↑↓]</div>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: RECOVERY -->
+    <section class="view" id="view-recovery">
+      <div class="rec-header">SANITY RESTORATION PROTOCOL // PINCH TO ENGAGE</div>
+      <div class="action-grid" id="recovery-grid" style="flex:1; align-content:center;"></div>
+      <div class="rec-header" id="whisper-status" style="margin-top:8px; margin-bottom:0;">
+        WHISPER ENGINE: STANDBY (TAP AUDIO TO ENABLE)
+      </div>
+    </section>
+
+    <!-- VIEW 4: GRIMOIRE -->
+    <section class="view" id="view-grimoire">
+      <div class="grimoire-layout">
+        <div class="grim-tabs" id="grim-tabs"></div>
+        <div class="grim-card" id="grim-card"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 5: SHIFT SUMMARY -->
+    <section class="view" id="view-shift">
+      <div class="shift-scroll">
+        <div class="summary-grid" id="shift-summary-grid"></div>
+        <div style="font-size:clamp(10px,2vmin,12px); color:var(--muted); letter-spacing:0.08em;">RECENT ANOMALY LEDGER</div>
+        <div class="ledger-box" id="shift-ledger"></div>
+        <div class="action-grid">
+          <button class="hud-btn" id="btn-copy-report">
+            <div class="btn-top"><span>COPY REPORT</span><span>LOG</span></div>
+            <div class="btn-sub">SHIFT TALLY TO CLIPBOARD</div>
+          </button>
+          <button class="hud-btn warn" id="btn-close-shift">
+            <div class="btn-top"><span>CLOSE SHIFT</span><span class="gain-tag">+100 XP</span></div>
+            <div class="btn-sub">IF SANITY ≥ 60% // RESET</div>
+          </button>
+        </div>
+        <button class="hud-btn" id="btn-emergency-reset" style="width:100%; align-items:center; text-align:center;">
+          <div class="btn-top" style="justify-content:center; gap:8px;"><span>EMERGENCY VEIL RESET</span><span class="gain-tag">100%</span></div>
+          <div class="btn-sub">RESTORES SANITY &amp; CLEARS ACTIVE ENTITIES (KEEPS GRIMOIRE &amp; LV)</div>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- NAVIGATION RING -->
+  <nav id="nav-ring" aria-label="Neural Band Navigation Ring">
+    <button class="nav-btn active" data-view="radar">RADAR</button>
+    <button class="nav-btn" data-view="banish">BANISH <span class="badge" id="nav-active-cnt"></span></button>
+    <button class="nav-btn" data-view="recovery">RECOVER</button>
+    <button class="nav-btn" data-view="grimoire">CODEX</button>
+    <button class="nav-btn" data-view="shift">SHIFT</button>
+  </nav>
+  <div id="gesture-hint">SWIPE ←→ RING · ↑↓ SELECT · PINCH CONFIRM · HOLD [SPACE] BANISH · [W] WARD · [M] AUDIO</div>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <div id="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-title" id="modal-title">CONFIRM</div>
+      <div class="modal-text" id="modal-text"></div>
+      <div class="modal-btns">
+        <button class="hud-btn" id="modal-cancel" style="align-items:center;text-align:center;"><span class="btn-top" style="justify-content:center;">CANCEL</span></button>
+        <button class="hud-btn warn" id="modal-ok" style="align-items:center;text-align:center;"><span class="btn-top" style="justify-content:center;">CONFIRM</span></button>
+      </div>
+    </div>
+  </div>
+</div>
+  <script>
+(() => {
+  'use strict';
+
+  const STORAGE_KEY = 'veil_breach_converting_v1';
+
+  const SIGILS = {
+    wrap: `<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="50" cy="50" r="36" stroke-dasharray="10 6"/>
+      <path d="M50 22 C70 22, 74 48, 50 54 C30 58, 28 76, 50 78"/>
+      <circle cx="50" cy="50" r="14"/>
+      <line x1="50" y1="8" x2="50" y2="24"/><line x1="50" y1="76" x2="50" y2="92"/>
+    </svg>`,
+    splice: `<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+      <polygon points="50,10 86,50 50,90 14,50"/>
+      <path d="M14 50 L36 38 L50 62 L64 38 L86 50"/>
+      <line x1="50" y1="10" x2="50" y2="90" stroke-dasharray="5 5"/>
+    </svg>`,
+    break: `<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M22 14 L78 14 L84 86 L16 86 Z"/>
+      <path d="M50 14 L38 38 L58 50 L36 68 L52 86" stroke-width="5"/>
+      <circle cx="50" cy="50" r="6" fill="currentColor"/>
+    </svg>`,
+    fault: `<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+      <polygon points="50,8 90,82 10,82"/>
+      <path d="M54 24 L36 54 L52 54 L42 78 L66 46 L50 46 Z" fill="currentColor" fill-opacity="0.25"/>
+      <circle cx="50" cy="60" r="4" fill="currentColor"/>
+    </svg>`,
+    cascade: `<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="50" cy="50" r="40"/>
+      <polygon points="50,10 84,70 16,70"/>
+      <polygon points="50,90 84,30 16,30"/>
+      <circle cx="50" cy="50" r="10" fill="currentColor" fill-opacity="0.3"/>
+    </svg>`,
+    eldritch1: `<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="3">
+      <circle cx="50" cy="50" r="42" stroke-dasharray="4 5"/>
+      <path d="M50 8 L76 80 L14 34 L86 34 L24 80 Z"/>
+      <circle cx="50" cy="50" r="11"/>
+    </svg>`,
+    eldritch2: `<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="3">
+      <polygon points="50,6 92,36 76,88 24,88 8,36"/>
+      <path d="M20 50 Q50 18 80 50 Q50 82 20 50 Z"/>
+      <ellipse cx="50" cy="50" rx="5" ry="16" fill="currentColor"/>
+    </svg>`
+  };
+
+  const ENTITIES = [
+    {
+      id: 'wrap',
+      millEvent: 'WRAP UP',
+      name: 'COIL-BOUND HORROR',
+      drain: 10,
+      threat: 'MINOR ENTANGLEMENT',
+      rite: 'Hold Seal to unwind · Pair with Hydrate (+5%)',
+      lore: [
+        'Born where slack tension loops back upon the drum. It tastes of scorched fiber and stalled bearings.',
+        'It multiplies during shift handoffs when distracted eyes miss the first fluttering edge.',
+        'Old operators swore a chalk mark along the guard rail keeps the drum from dreaming.'
+      ]
+    },
+    {
+      id: 'splice',
+      millEvent: 'SPLICE',
+      name: 'THE SEAM-WEAVER',
+      drain: 15,
+      threat: 'LOW-MOD RIFT',
+      rite: 'Hold Seal to bind seam · Pair with Coffee (+15%)',
+      lore: [
+        'Appears between two reels as they kiss. For half a second, the mill runs on two timelines at once.',
+        'If the tape catches crooked, it leaves whispering dust inside the nip roller.',
+        'Listen closely before a bad splice: the air hums a semitone flat right before the tear.'
+      ]
+    },
+    {
+      id: 'break',
+      millEvent: 'PAPER BREAK',
+      name: 'THE WEB-TEARER',
+      drain: 20,
+      threat: 'ACTIVE BREACH',
+      rite: 'Double-Pinch Ward + Hold Seal · Pair with Ward (+20%)',
+      lore: [
+        'When the sheet snaps under tension, a white screaming mouth opens across the entire bay.',
+        'Strikes hardest right after a clean hour. Always expects complacency.',
+        'Its echo lingers in the rafters long after the tail is re-threaded and the sirens drop.'
+      ]
+    },
+    {
+      id: 'fault',
+      millEvent: 'ELEC. FAULT',
+      name: 'THE ARCING VOID',
+      drain: 25,
+      threat: 'CRITICAL TEAR',
+      rite: 'Deploy Ward first · Hold Seal + Hit Pen (+25%)',
+      lore: [
+        'Something from behind the breaker panel that speaks in ozone, tripped relays, and flashing amber.',
+        'When a drive drops without warning, the veil thins across every motor on the floor.',
+        'It never truly sleeps inside the cabinet—it waits for the damp night shift to knock twice.'
+      ]
+    },
+    {
+      id: 'cascade',
+      millEvent: 'CASCADE (2+ / 5M)',
+      name: 'THE CASCADE',
+      drain: 0,
+      threat: 'HIDDEN APEX RIFT',
+      hidden: true,
+      rite: 'Banish all chained entities · Hit Pen (+25%) to quiet whispers',
+      lore: [
+        'Manifests when two or more anomalies strike within five minutes. The floor bends inward.',
+        'Each break feeds the next until the line itself forgets how to stay whole.',
+        'Only shift leads who survive the Cascade with Sanity above 20% truly see what runs behind the web.'
+      ]
+    }
+  ];
+
+  const RECOVERIES = [
+    { id: 'hydrate', label: 'HYDRATE', gain: 5, cdSec: 12, sub: 'QUICK TOP-OFF · 12S CD' },
+    { id: 'coffee', label: 'DRINK COFFEE', gain: 15, cdSec: 35, sub: 'CYAN FOCUS · 35S CD' },
+    { id: 'ward', label: 'WARD THE LINE', gain: 20, cdSec: 25, sub: 'SHIELD NEXT HIT · 25S CD' },
+    { id: 'pen', label: 'HIT THE PEN', gain: 25, cdSec: 45, sub: 'QUIETS WHISPERS · 45S CD' }
+  ];
+
+  const RANKS = [
+    { minLv: 1, title: 'MILL INITIATE', banishMs: 2000, wardBlock: 0.5 },
+    { minLv: 4, title: 'WEB-WATCHER', banishMs: 1500, wardBlock: 0.5 },
+    { minLv: 7, title: 'SEAM-BINDER', banishMs: 1200, wardBlock: 0.6 },
+    { minLv: 10, title: 'LINE EXORCIST', banishMs: 1000, wardBlock: 0.6 },
+    { minLv: 15, title: 'KEEPER OF THE VEIL', banishMs: 1000, wardBlock: 0.6 }
+  ];
+
+  const LINES = ['I92', 'R99', 'R98', 'P91', 'R93', 'R94'];
+  const VIEWS = ['radar', 'banish', 'recovery', 'grimoire', 'shift'];
+
+  function defaultGrimoire() {
+    const g = {};
+    ENTITIES.forEach(e => {
+      g[e.id] = { encounters: 0, banishments: 0, firstSeen: null, lastBanished: null };
+    });
+    return g;
+  }
+
+  function defaultState() {
+    return {
+      sanity: 100,
+      selectedLine: 'I92',
+      wardedLines: {},
+      wardActive: false,
+      calmUntil: 0,
+      xp: 0,
+      audioEnabled: false,
+      stealth: false,
+      activeEntities: [],
+      targetIdx: 0,
+      cooldowns: { hydrate: 0, coffee: 0, ward: 0, pen: 0 },
+      recentAnomalyTs: [],
+      grimoire: defaultGrimoire(),
+      selectedGrim: 'wrap',
+      shift: {
+        counts: { wrap: 0, splice: 0, break: 0, fault: 0, cascade: 0 },
+        lineCounts: { I92: 0, R99: 0, R98: 0, P91: 0, R93: 0, R94: 0 },
+        banished: 0,
+        wardsAbsorbed: 0,
+        lowestSanity: 100,
+        xpGained: 0,
+        ledger: []
+      },
+      view: 'radar',
+      gridIdx: 0
+    };
+  }
+
+  let state = loadState();
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return defaultState();
+      const parsed = JSON.parse(raw);
+      const base = defaultState();
+      return {
+        ...base,
+        ...parsed,
+        selectedLine: LINES.
+          /* ---- CORE ACTIONS ---- */
+  function logAnomaly(entityId) {
+    const entity = ENTITIES.find(e => e.id === entityId);
+    if (!entity) return;
+
+    const info = getLevelInfo();
+    let drain = entity.drain;
+    let wardMsg = '';
+    const line = state.selectedLine || 'I92';
+    if (state.wardedLines[line] || state.wardActive) {
+      drain = Math.round(drain * (1 - info.rank.wardBlock));
+      if (state.wardedLines[line]) delete state.wardedLines[line];
+      state.wardActive = Object.keys(state.wardedLines).length > 0;
+      state.shift.wardsAbsorbed++;
+      addXP(25, null);
+      wardMsg = ` [WARDED -${Math.round(info.rank.wardBlock * 100)}%]`;
+    }
+
+    state.sanity = Math.max(0, state.sanity - drain);
+    if (state.sanity < state.shift.lowestSanity) state.shift.lowestSanity = state.sanity;
+
+    const ts = Date.now();
+    state.activeEntities.push({ uid: `${entityId}_${ts}_${Math.random()}`, id: entityId, line, ts });
+    state.targetIdx = state.activeEntities.length - 1;
+    state.shift.counts[entityId] = (state.shift.counts[entityId] || 0) + 1;
+    state.shift.lineCounts[line] = (state.shift.lineCounts[line] || 0) + 1;
+
+    const g = state.grimoire[entityId];
+    g.encounters++;
+    if (!g.firstSeen) g.firstSeen = nowTime();
+
+    addLedger(`[${line}] ${entity.millEvent} → -${drain}% SAN${wardMsg}`, 'breach');
+    addXP(10, null);
+    playAlert();
+
+    state.recentAnomalyTs.push(ts);
+    state.recentAnomalyTs = state.recentAnomalyTs.filter(t => ts - t <= 300000);
+    if (state.recentAnomalyTs.length >= 2) {
+      const hasCascade = state.activeEntities.some(a => a.id === 'cascade');
+      if (!hasCascade && state.grimoire.cascade.encounters === 0) {
+        state.grimoire.cascade.encounters = 1;
+        state.grimoire.cascade.firstSeen = nowTime();
+        state.shift.counts.cascade++;
+        addLedger('HIDDEN RIFT DETECTED: THE CASCADE', 'breach');
+        showToast('HIDDEN ENTITY UNLOCKED: THE CASCADE', true);
+      } else if (state.recentAnomalyTs.length === 2 || state.recentAnomalyTs.length === 4) {
+        state.grimoire.cascade.encounters++;
+        state.shift.counts.cascade++;
+      }
+    } else {
+      showToast(`${line} · ${entity.millEvent} (-${drain}%)${wardMsg}`, true);
+    }
+
+    saveState();
+    render();
+  }
+
+  function banishCurrentEntity() {
+    if (state.activeEntities.length === 0) return;
+    const idx = Math.min(state.targetIdx, state.activeEntities.length - 1);
+    const item = state.activeEntities.splice(idx, 1)[0];
+    state.targetIdx = Math.max(0, state.activeEntities.length - 1);
+
+    const entity = ENTITIES.find(e => e.id === item.id);
+    const g = state.grimoire[item.id];
+    g.banishments++;
+    g.lastBanished = nowTime();
+    state.shift.banished++;
+
+    const lowBonus = state.sanity <= 40 ? 15 : 0;
+    addXP(35 + lowBonus, `BANISHED ${entity.name}${lowBonus ? ' [LOW SAN]' : ''}`);
+    addLedger(`[${item.line || state.selectedLine}] BANISHED ${entity.name}`, 'banish');
+    playChime(false);
+
+    saveState();
+    render();
+  }
+
+  function triggerRecovery(recId) {
+    const rec = RECOVERIES.find(r => r.id === recId);
+    if (!rec) return;
+    const now = Date.now();
+    if (state.cooldowns[recId] > now) {
+      showToast(`${rec.label} ON COOLDOWN`, false);
+      return;
+    }
+
+    const wasBelow = state.sanity < 100;
+    state.sanity = Math.min(100, state.sanity + rec.gain);
+    state.cooldowns[recId] = now + rec.cdSec * 1000;
+
+    if (recId === 'ward') {
+      const ln = state.selectedLine || 'I92';
+      state.wardedLines[ln] = true;
+      state.wardActive = true;
+      addXP(20, `${ln} WARDED (+${rec.gain}%)`);
+      addLedger(`[${ln}] WARD THE LINE → +${rec.gain}% SAN & SHIELD ON`, 'recover');
+    } else if (recId === 'pen') {
+      state.calmUntil = now + 15000;
+      if (wasBelow) addXP(10, `PEN HIT (+${rec.gain}%) // CALMED`);
+      else showToast(`WHISPERS CALMED (15S)`, false);
+      addLedger(`HIT THE PEN → +${rec.gain}% SAN (CALM)`, 'recover');
+    } else {
+      if (wasBelow) addXP(10, `${rec.label} (+${rec.gain}%)`);
+      else showToast(`${rec.label} (+${rec.gain}%)`, false);
+      addLedger(`${rec.label} → +${rec.gain}% SAN`, 'recover');
+    }
+
+    playChime(false);
+    saveState();
+    render();
+  }
+
+  function deployWardQuick() {
+    triggerRecovery('ward');
+  }
+
+  let modalAction = null;
+  function openModal(title, text, onConfirm) {
+    document.getElementById('modal-title').textContent = title;
+    document.getElementById('modal-text').textContent = text;
+    document.getElementById('modal-backdrop').classList.add('open');
+    modalAction = onConfirm;
+  }
+  function closeModal() {
+    document.getElementById('modal-backdrop').classList.remove('open');
+    modalAction = null;
+  }
+  document.getElementById('modal-cancel').addEventListener('click', closeModal);
+  document.getElementById('modal-ok').addEventListener('click', () => {
+    if (modalAction) modalAction();
+    closeModal();
+  });
+
+  function closeShift() {
+    const bonus = state.sanity >= 60 ? 100 : 0;
+    openModal(
+      'CLOSE SHIFT',
+      bonus
+        ? `Sanity is ${state.sanity}% (≥60%). Closing awards +100 XP and resets shift tallies while preserving your Rank & Grimoire.`
+        : `Sanity is ${state.sanity}% (<60%). Closing resets shift tallies with no clean-shift XP bonus. Rank & Grimoire stay saved.`,
+      () => {
+        if (bonus) addXP(bonus, 'CLEAN SHIFT CLOSE');
+        else showToast('SHIFT CLOSED', false);
+        state.sanity = 100;
+        state.wardedLines = {};
+        state.wardActive = false;
+        state.calmUntil = 0;
+        state.activeEntities = [];
+        state.targetIdx = 0;
+        state.recentAnomalyTs = [];
+        state.shift = {
+          counts: { wrap: 0, splice: 0, break: 0, fault: 0, cascade: 0 },
+          lineCounts: { I92: 0, R99: 0, R98: 0, P91: 0, R93: 0, R94: 0 },
+          banished: 0,
+          wardsAbsorbed: 0,
+          lowestSanity: 100,
+          xpGained: 0,
+          ledger: []
+        };
+        saveState();
+        render();
+      }
+    );
+  }
+
+  function emergencyReset() {
+    state.sanity = 100;
+    state.wardedLines = {};
+    state.wardActive = false;
+    state.calmUntil = 0;
+    state.activeEntities = [];
+    state.targetIdx = 0;
+    addLedger('EMERGENCY VEIL RESET → 100%', 'recover');
+    showToast('VEIL RESTORED TO 100%', false);
+    playChime(false);
+    saveState();
+    render();
+  }
+
+  function copyReport() {
+    const info = getLevelInfo();
+    const lines = [
+      `VEIL BREACH SHIFT REPORT`,
+      `Rank: LV.${String(info.lv).padStart(2,'0')} ${info.rank.title}`,
+      `Sanity: ${state.sanity}% (Lowest: ${state.shift.lowestSanity}%)`,
+      `Wrap Ups: ${state.shift.counts.wrap || 0}`,
+      `Splices: ${state.shift.counts.splice || 0}`,
+      `Paper Breaks: ${state.shift.counts.break || 0}`,
+      `Electrical Faults: ${state.shift.counts.fault || 0}`,
+      `Banishments: ${state.shift.banished}`,
+      `Wards Absorbed: ${state.shift.wardsAbsorbed}`,
+      `XP Gained: +${state.shift.xpGained}`,
+      `Lines: ${LINES.map(l => `${l}:${state.shift.lineCounts[l] || 0}`).join(' | ')}`
+    ].join('\n');
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(lines).then(() => showToast('REPORT COPIED', false)).catch(() => fallbackCopy(lines));
+    } else {
+      fallbackCopy(lines);
+    }
+  }
+  function fallbackCopy(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); showToast('REPORT COPIED', false); }
+    catch { showToast('COPY UNAVAILABLE', true); }
+    document.body.removeChild(ta);
+  }
+
+  let holdRaf = null;
+  let holdStart = 0;
+  const CIRC = 552.92;
+
+  function startBanishHold(e) {
+    if (e) e.preventDefault();
+    if (state.activeEntities.length === 0) {
+      showToast('NO ACTIVE ENTITY TO BANISH', false);
+      return;
+    }
+    if (holdRaf) return;
+    holdStart = performance.now();
+    const dur = getLevelInfo().rank.banishMs;
+    const prog = document.getElementById('seal-prog');
+    prog.style.stroke = '#5fffd2';
+
+    function step(now) {
+      const pct = Math.min(1, (now - holdStart) / dur);
+      prog.setAttribute('stroke-dashoffset', (CIRC * (1 - pct)).toFixed(2));
+      if (pct >= 1) {
+        holdRaf = null;
+        prog.setAttribute('stroke-dashoffset', CIRC);
+        banishCurrentEntity();
+        return;
+      }
+      holdRaf = requestAnimationFrame(step);
+    }
+    holdRaf = requestAnimationFrame(step);
+  }
+
+  function cancelBanishHold() {
+    if (holdRaf) {
+      cancelAnimationFrame(holdRaf);
+      /* ---- RENDER UI ---- */
+  function initStaticSigils() {
+    document.getElementById('sigil-1').innerHTML = SIGILS.eldritch1;
+    document.getElementById('sigil-2').innerHTML = SIGILS.eldritch2;
+    document.getElementById('sigil-3').innerHTML = SIGILS.eldritch2;
+    document.getElementById('sigil-4').innerHTML = SIGILS.eldritch1;
+    document.getElementById('sigil-5').innerHTML = SIGILS.cascade;
+  }
+
+  function render() {
+    const shell = document.getElementById('hud-shell');
+    const tier = getSanityTier(state.sanity);
+    const info = getLevelInfo();
+
+    shell.className = '';
+    if (tier <= 60) shell.classList.add(`tier-${tier}`);
+    if (Date.now() < state.calmUntil) shell.classList.add('calm-boost');
+    if (info.lv >= 15) shell.classList.add('crowned');
+    if (state.stealth) shell.classList.add('stealth');
+
+    const sNum = document.getElementById('sanity-num');
+    sNum.textContent = `${state.sanity}\%`; sNum.classList.toggle('danger', tier <= 40);  for (let i = 0; i < 5; i++) { const segMin = i * 20; const fill = Math.max(0, Math.min(100, ((state.sanity - segMin) / 20) * 100)); const el = document.getElementById(`seg-${i}`);
+      el.style.width = `${fill}\%`; el.parentElement.classList.toggle('low', tier <= 40); }  document.getElementById('sigil-1').classList.toggle('visible', tier <= 80); document.getElementById('sigil-2').classList.toggle('visible', tier <= 60); document.getElementById('sigil-3').classList.toggle('visible', tier <= 40); document.getElementById('sigil-4').classList.toggle('visible', tier <= 20); document.getElementById('sigil-5').classList.toggle('visible', tier === 0);  const curLine = state.selectedLine \vert{}\vert{} 'I92'; const curWarded = !!state.wardedLines[curLine]; const wardPill = document.getElementById('ward-pill'); wardPill.textContent = curWarded ? `${curLine} WARD` : 'WARD OFF';
+    wardPill.classList.toggle('ward-on', curWarded);
+
+    const lineBar = document.getElementById('line-bar');
+    if (lineBar) {
+      lineBar.innerHTML = LINES.map(ln => {
+        const activeCnt = state.activeEntities.filter(a => a.line === ln).length;
+        const isWarded = !!state.wardedLines[ln];
+        const isSel = curLine === ln;
+        return `<button class="line-pill ${isSel ? 'selected' : ''} ${activeCnt > 0 ? 'breached' : ''}${isWarded ? 'warded' : ''}" data-line="${ln}">${ln}<span class="line-dot"></span></button>`;
+      }).join('');
+      lineBar.querySelectorAll('[data-line]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.selectedLine = btn.dataset.line;
+          saveState();
+          render();
+        });
+      });
+    }
+
+    const audioPill = document.getElementById('audio-pill');
+    audioPill.textContent = state.audioEnabled ? 'SND ON' : 'MUTED';
+    audioPill.classList.toggle('muted', !state.audioEnabled);
+
+    const tierLabel = document.getElementById('tier-label');
+    tierLabel.textContent = TIER_NAMES[tier];
+    tierLabel.classList.toggle('danger', tier <= 40);
+
+    document.getElementById('rank-label').textContent = `LV.${String(info.lv).padStart(2,'0')} ${info.rank.title}`; document.getElementById('xp-fill').style.width = `${(info.intoLv / info.xpPerLv) * 100}%`;
+
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.view === state.view);
+    });
+    document.getElementById('nav-active-cnt').textContent = state.activeEntities.length ? `(${state.activeEntities.length})` : '';  document.querySelectorAll('.view').forEach(v => v.classList.remove('active')); document.getElementById(`view-${state.view}`).classList.add('active');
+
+    renderRadarView();
+    renderBanishView();
+    renderRecoveryView();
+    renderGrimoireView();
+    renderShiftView();
+
+    if (state.view === 'radar') resizeRadar();
+  }
+
+  function renderRadarView() {
+    const title = document.getElementById('radar-title');
+    const sub = document.getElementById('radar-sub');
+    const curLine = state.selectedLine || 'I92';
+    const curWarded = !!state.wardedLines[curLine];
+    if (state.activeEntities.length > 0) {
+      const activeItem = state.activeEntities[state.activeEntities.length - 1];
+      const latest = ENTITIES.find(e => e.id === activeItem.id);
+      title.textContent = latest.name;
+      title.classList.add('breach');
+      sub.textContent = `${activeItem.line \vert{}\vert{} curLine} ·${state.activeEntities.length} ACTIVE · HOLD TO BANISH`;
+    } else {
+      title.textContent = curWarded ? `${curLine} WARDED` : `${curLine} QUIET`;
+      title.classList.remove('breach');
+      sub.textContent = curWarded ? 'VEIL SHIELD ARMED · EMF NOMINAL' : 'EMF NOMINAL · 0 ACTIVE';
+    }
+
+    const logEvents = ENTITIES.filter(e => !e.hidden);
+    const grid = document.getElementById('log-grid');
+    grid.innerHTML = logEvents.map((e, idx) => `
+      <button class="hud-btn warn ${state.view === 'radar' && state.gridIdx === idx ? 'selected' : ''}" data-log="${e.id}">
+        <div class="btn-top"><span>${e.millEvent}</span><span class="drain-tag">-${e.drain}%</span></div>
+        <div class="btn-sub">${e.name} ·${state.shift.counts[e.id] || 0} LOGGED</div>
+      </button>
+    `).join('');
+    grid.querySelectorAll('[data-log]').forEach(btn => {
+      btn.addEventListener('click', () => logAnomaly(btn.dataset.log));
+    });
+  }
+
+  function renderBanishView() {
+    const queue = document.getElementById('active-queue');
+    queue.innerHTML = state.activeEntities.slice(0, 6).map((item, i) => {
+      const e = ENTITIES.find(x => x.id === item.id);
+      return `<span class="queue-chip" style="${i === state.targetIdx ? 'background:rgba(255,62,88,0.28);font-weight:600;' : ''}">${item.line ? item.line + ' · ' : ''}${e.millEvent}</span>`; }).join('');  const sealIcon = document.getElementById('seal-icon'); const sealLabel = document.getElementById('seal-label'); const sealHint = document.getElementById('seal-hint'); const targetIdxEl = document.getElementById('target-idx');  if (state.activeEntities.length === 0) { sealIcon.innerHTML = SIGILS.eldritch1; sealIcon.classList.remove('hostile'); sealLabel.textContent = 'NO ENTITY'; sealHint.textContent = 'LOG ANOMALY TO ENGAGE'; targetIdxEl.textContent = '0/0'; } else { const idx = Math.min(state.targetIdx, state.activeEntities.length - 1); const ent = ENTITIES.find(e => e.id === state.activeEntities[idx].id); sealIcon.innerHTML = SIGILS[ent.id]; sealIcon.classList.add('hostile'); sealLabel.textContent = `${state.activeEntities[idx].line || state.selectedLine} · ${ent.name}`; sealHint.textContent = `HOLD ${(getLevelInfo().rank.banishMs/1000).toFixed(1)}S [SPACE] TO BANISH`;
+      targetIdxEl.textContent = `${idx + 1}/${state.activeEntities.length}`; }  document.getElementById('ward-quick-sub').textContent = `DBL-PINCH [W] // BLOCKS ${Math.round(getLevelInfo().rank.wardBlock * 100)}%`;
+  }
+
+  function renderRecoveryView() {
+    const now = Date.now();
+    const grid = document.getElementById('recovery-grid');
+    grid.innerHTML = RECOVERIES.map((r, idx) => {
+      const rem = Math.max(0, Math.ceil((state.cooldowns[r.id] - now) / 1000));
+      const pct = rem > 0 ? Math.min(100, (rem / r.cdSec) * 100) : 0;
+      return `
+        <button class="hud-btn ${rem > 0 ? 'on-cd' : ''} ${state.view === 'recovery' && state.gridIdx === idx ? 'selected' : ''}" data-rec="${r.id}">
+          <div class="btn-top"><span>${r.label}</span><span class="gain-tag">+${r.gain}%</span></div>
+          <div class="btn-sub">${rem > 0 ? `COOLDOWN: ${rem}S` : r.sub}</div>
+          <div class="cooldown-bar" style="width:${pct}%"></div>
+        </button>
+      `;
+    }).join('');
+    grid.querySelectorAll('[data-rec]').forEach(btn => {
+      btn.addEventListener('click', () => triggerRecovery(btn.dataset.rec));
+    });
+
+    const wStatus = document.getElementById('whisper-status');
+    const tier = getSanityTier(state.sanity);
+    if (!state.audioEnabled) {
+      wStatus.textContent = 'WHISPER ENGINE: MUTED (TAP AUDIO TO ENABLE)';
+    } else if (Date.now() < state.calmUntil) {
+      wStatus.textContent = 'WHISPER ENGINE: SUPPRESSED BY PEN HIT';
+    } else {
+      wStatus.textContent = `WHISPER ENGINE: ACTIVE // ${TIER_NAMES[tier]}`;
+    }
+  }
+
+  function renderGrimoireView() {
+    const tabs = document.getElementById('grim-tabs');
+    tabs.innerHTML = ENTITIES.map(e => {
+      const g = state.grimoire[e.id];
+      const locked = e.hidden && g.encounters === 0;
+      return `<button class="grim-tab ${state.selectedGrim === e.id ? 'active' : ''} ${locked ? 'locked' : ''}" data-grim="${e.id}">${locked ? '???' : e.millEvent.split(' ')[0]}</button>`;
+    }).join('');
+    tabs.querySelectorAll('[data-grim]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.selectedGrim = btn.dataset.grim;
+        saveState();
+        renderGrimoireView();
+      });
+    });
+
+    const e = ENTITIES.find(x => x.id === state.selectedGrim) || ENTITIES[0];
+    const g = state.grimoire[e.id];
+    const isActive = state.activeEntities.some(a => a.id === e.id);
+    const lockedHidden = e.hidden && g.encounters === 0;
+    const card = document.getElementById('grim-card');
+
+    if (lockedHidden) {
+      card.innerHTML = `
+        <div class="grim-top">
+          <div class="grim-sigil">${SIGILS.cascade}</div>
+          <div>
+            <div class="grim-title">SEALED ENTRY</div>
+            <div class="grim-class">HIDDEN APEX ANOMALY</div>
+          </div>
+        </div>
+        <div class="grim-lore locked">Log 2 or more anomalies within 5 minutes on the converting floor to break this seal.</div>
+      `;
+      return;
+    }
+
+    const lore2Open = g.banishments >= 5;
+    const lore3Open = g.banishments >= 15;
+    card.innerHTML = `
+      <div class="grim-top">
+        <div class="grim-sigil ${isActive ? 'active-threat' : ''}">${SIGILS[e.id]}</div>
+        <div>
+          <div class="grim-title">${e.name}</div>
+          <div class="grim-class">${e.millEvent} //${e.threat}</div>
+        </div>
+      </div>
+      <div class="grim-stats">
+        <div class="stat-box"><div class="stat-val">${g.encounters}</div><div class="stat-lbl">Seen</div></div>
+        <div class="stat-box"><div class="stat-val">${g.banishments}</div><div class="stat-lbl">Banished</div></div>
+        <div class="stat-box"><div class="stat-val">${state.shift.counts[e.id] || 0}</div><div class="stat-lbl">Shift</div></div>
+      </div>
+      <div class="grim-lore">${g.encounters > 0 ? e.lore[0] : 'Unrecorded on the floor. First sighting unlocks field notes.'}</div>
+      <div class="grim-lore ${lore2Open ? '' : 'locked'}">${lore2Open ? e.lore[1] : `Banish 5 times to unlock pattern notes (${g.banishments}/5).`}</div>
+      <div class="grim-lore ${lore3Open ? '' : 'locked'}">${lore3Open ? e.lore[2] : `Banish 15 times to unlock mythos entry (${g.banishments}/15).`}</div>
+      <div class="grim-meta">
+        <span>RITE: ${e.rite}</span>
+        <span>${g.lastBanished ? `LAST BANISH: ${g.lastBanished}` : 'NEVER BANISHED'}</span>
+      </div>
+    `;
+  }
+
+  function renderShiftView() {
+    const grid = document.getElementById('shift-summary-grid');
+    grid.innerHTML = `
+      <div class="stat-box"><div class="stat-val">${state.shift.counts.wrap \vert{}\vert{} 0} /${state.shift.counts.splice || 0}</div><div class="stat-lbl">Wraps / Splices</div></div>
+      <div class="stat-box"><div class="stat-val">${state.shift.counts.break \vert{}\vert{} 0} /${state.shift.counts.fault || 0}</div><div class="stat-lbl">Breaks / Faults</div></div>
+      <div class="stat-box"><div class="stat-val">${state.shift.banished}</div><div class="stat-lbl">Banished</div></div>
+      <div class="stat-box"><div class="stat-val">${state.shift.lowestSanity}%</div><div class="stat-lbl">Lowest Sanity</div></div>
+      <div class="stat-box"><div class="stat-val">${state.shift.wardsAbsorbed}</div><div class="stat-lbl">Wards Absorbed</div></div>
+      <div class="stat-box"><div class="stat-val">+${state.shift.xpGained}</div><div class="stat-lbl">Shift XP</div></div>
+    `;
+    let lb = document.getElementById('line-breakdown');
+    if (!lb) {
+      lb = document.createElement('div');
+      lb.id = 'line-breakdown';
+      lb.className = 'line-breakdown';
+      grid.parentNode.insertBefore(lb, grid.nextSibling);
+    }
+    lb.innerHTML = LINES.map(ln => `
+      <div class="stat-box" style="${state.wardedLines[ln] ? 'border-color:rgba(143,255,229,0.65);' : ''}">
+        <div class="stat-val">${state.shift.lineCounts[ln] || 0}</div>
+        <div class="stat-lbl">${ln}${state.wardedLines[ln] ? ' · W' : ''}</div>
+      </div>
+    `).join('');
+
+    const ledger = document.getElementById('shift-ledger');
+    if (state.shift.ledger.length === 0) {
+      ledger.innerHTML = `<div style="color:var(--muted);text-align:center;padding:8px;">No shift events logged yet.</div>`;
+    } else {
+      ledger.innerHTML = state.shift.ledger.map(item => `
+        <div class="ledger-row">
+          <span style="color:${item.kind === 'breach' ? 'var(--red)' : 'var(--cyan)'}">${item.text}</span>
+          <span style="color:var(--muted);flex-shrink:0;">${item.ts}</span>
+        </div>
+      `).join('');
+    }
+  }
+
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.view = btn.dataset.view;
+      state.gridIdx = 0;
+      saveState();
+      render();
+    });
+  });
+
+  document.getElementById('ward-pill').addEventListener('click', deployWardQuick);
+  document.getElementById('btn-ward-quick').addEventListener('click', deployWardQuick);
+  document.getElementById('btn-cycle-target').addEventListener('click', () => {
+    if (state.activeEntities.length === 0) return;
+    state.targetIdx = (state.targetIdx + 1) % state.activeEntities.length;
+    renderBanishView();
+  });
+  document.getElementById('audio-pill').addEventListener('click', toggleAudio);
+  document.getElementById('stealth-pill').addEventListener('click', () => {
+    state.stealth = !state.stealth;
+    saveState();
+    render();
+  });
+  document.getElementById('btn-copy-report').addEventListener('click', copyReport);
+  document.getElementById('btn-close-shift').addEventListener('click', closeShift);
+  document.getElementById('btn-emergency-reset').addEventListener('click', emergencyReset);
+
+  function cycleView(dir) {
+    const i = VIEWS.indexOf(state.view);
+    state.view = VIEWS[(i + dir + VIEWS.length) % VIEWS.length];
+    state.gridIdx = 0;
+    saveState();
+    render();
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (document.getElementById('modal-backdrop').classList.contains('open')) {
+      if (e.key === 'Escape') closeModal();
+      return;
+    }
+    if (e.repeat && e.key === ' ') return;
+
+    if (e.key === 'ArrowRight') cycleView(1);
+    else if (e.key === 'ArrowLeft') cycleView(-1);
+    else if (e.key === 'ArrowDown') {
+      if (state.view === 'radar' || state.view === 'recovery') {
+        state.gridIdx = (state.gridIdx + 1) % 4;
+        render();
+      } else if (state.view === 'banish' && state.activeEntities.length) {
+        state.targetIdx = (state.targetIdx + 1) % state.activeEntities.length;
+        renderBanishView();
+      } else if (state.view === 'grimoire') {
+        const i = ENTITIES.findIndex(x => x.id === state.selectedGrim);
+        state.selectedGrim = ENTITIES[(i + 1) % ENTITIES.length].id;
+        renderGrimoireView();
+      }
+    } else if (e.key === 'ArrowUp') {
+      if (state.view === 'radar' || state.view === 'recovery') {
+        state.gridIdx = (state.gridIdx + 3) % 4;
+        render();
+      } else if (state.view === 'banish' && state.activeEntities.length) {
+        state.targetIdx = (state.targetIdx - 1 + state.activeEntities.length) % state.activeEntities.length;
+        renderBanishView();
+      } else if (state.view === 'grimoire') {
+        const i = ENTITIES.findIndex(x => x.id === state.selectedGrim);
+        state.selectedGrim = ENTITIES[(i - 1 + ENTITIES.length) % ENTITIES.length].id;
+        renderGrimoireView();
+      }
+    } else if (e.key === 'Enter') {
+      if (state.view === 'radar') {
+        const ev = ENTITIES.filter(x => !x.hidden)[state.gridIdx];
+        if (ev) logAnomaly(ev.id);
+      } else if (state.view === 'recovery') {
+        const rec = RECOVERIES[state.gridIdx];
+        if (rec) triggerRecovery(rec.id);
+      }
+    } else if (e.key === ' ') {
+      if (state.view !== 'banish') {
+        state.view = 'banish';
+        render();
+      }
+      startBanishHold();
+    } else if (e.key.toLowerCase() === 'w') {
+      deployWardQuick();
+    } else if (e.key.toLowerCase() === 'm') {
+      toggleAudio();
+    } else if (e.key.toLowerCase() === 's') {
+      state.stealth = !state.stealth;
+      saveState();
+      render();
+    } else if (['1','2','3','4','5','6'].includes(e.key)) {
+      state.selectedLine = LINES[Number(e.key) - 1];
+      saveState();
+      render();
+    }
+  });
+
+  window.addEventListener('keyup', (e) => {
+    if (e.key === ' ') cancelBanishHold();
+  });
+
+  let touchStartX = null;
+  let touchStartY = null;
+  document.getElementById('hud-shell').addEventListener('touchstart', (e) => {
+    if (e.target.closest('#banish-seal')) return;
+    touchStartX = e.changedTouches[0].screenX;
+    touchStartY = e.changedTouches[0].screenY;
+  }, { passive: true });
+  document.getElementById('hud-shell').addEventListener('touchend', (e) => {
+    if (touchStartX === null) return;
+    const dx = e.changedTouches[0].screenX - touchStartX;
+    const dy = e.changedTouches[0].screenY - touchStartY;
+    touchStartX = null;
+    if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+      cycleView(dx < 0 ? 1 : -1);
+    }
+  }, { passive: true });
+
+  setInterval(() => {
+    if (state.view === 'recovery') renderRecoveryView();
+  }, 1000);
+
+  initStaticSigils();
+  render();
+  resizeRadar();
+  drawRadar();
+})();
+</script>
+</body>
+</html>
